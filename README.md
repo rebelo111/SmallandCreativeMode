@@ -1,6 +1,6 @@
 # SmallandCreativeMode
 
-Creative mode for **Smalland: Survive the Wilds**, as a [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) Lua mod (tested setup: UE4SS v4.0.0, game on UE 4.27).
+Creative mode for **Smalland: Survive the Wilds**, as a [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) Lua mod (built for UE4SS v4.0.0; the game runs on Unreal Engine 4.27).
 
 ## Features
 - **F5:** noclip flight + invincibility (Space up, Left Ctrl down, hold Left Shift for 8x speed in every direction, including up and down). Keeps health, stamina, mana, food and water full.
