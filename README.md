@@ -20,3 +20,6 @@ Built from the game's own data (FModel exports + reflected names in the executab
 The cheat switches and asset edits are never written to your save. But items you craft or pick up and building parts you place while creative is on are recorded in your progression list as usual, which can unlock things permanently. Use a separate character or world for creative building if you want to keep survival progress clean.
 
 Single player or as host only.
+
+## License
+MIT. See [LICENSE](LICENSE).
