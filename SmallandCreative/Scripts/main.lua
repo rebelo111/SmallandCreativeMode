@@ -208,19 +208,26 @@ local function flyTick()
     end
     pcall(function() if pawn:GetActorEnableCollision() then pawn:SetActorEnableCollision(false) end end)
 
-    -- Up/down: drive vertical velocity directly so it always moves at the
-    -- current speed (normal or boosted), even while also moving sideways.
-    local vz = nil
-    if keyDown(Config.FlyUpKey) then vz = speed
-    elseif keyDown(Config.FlyDownKey) then vz = -speed end
-    if vz then
-        pcall(function() pawn:AddMovementInput({ X = 0.0, Y = 0.0, Z = vz > 0 and 1.0 or -1.0 }, 1.0, true) end)
-        if cm then
-            pcall(function()
-                local v = cm.Velocity
-                cm.Velocity = { X = v.X, Y = v.Y, Z = vz }
-            end)
-        end
+    -- Drive the velocity directly every tick, so speed changes (Shift boost)
+    -- apply instantly in every direction, including up and down, instead of
+    -- waiting on the movement component to accelerate.
+    local z = 0.0
+    if keyDown(Config.FlyUpKey) then z = 1.0
+    elseif keyDown(Config.FlyDownKey) then z = -1.0 end
+    if z ~= 0.0 then
+        pcall(function() pawn:AddMovementInput({ X = 0.0, Y = 0.0, Z = z }, 1.0, true) end)
+    end
+    if cm then
+        pcall(function()
+            local x, y = 0.0, 0.0
+            local inV = cm:GetLastInputVector()
+            if inV then x, y = inV.X or 0.0, inV.Y or 0.0 end
+            local len = math.sqrt(x * x + y * y + z * z)
+            if len > 0.05 then
+                cm.Velocity = { X = x / len * speed, Y = y / len * speed, Z = z / len * speed }
+            end
+            S.lastSpeed = speed
+        end)
     end
 end
 
@@ -372,6 +379,13 @@ RegisterKeyBind(Config.BuildKey, { ModifierKey.CONTROL }, function()
         log("Creative movement: " .. (S.creative and "ON" or "OFF") .. ", creative building: " .. (S.build and "ON" or "OFF"))
         log("Game cheats: " .. S.cheatStatus)
         log("Data assets: " .. S.dataStatus)
+        if S.cm then
+            pcall(function()
+                local v = S.cm.Velocity
+                log(("Fly speed setting %.0f, current speed %.0f, Shift held: %s"):format(
+                    S.cm.MaxFlySpeed, math.sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z), tostring(keyDown(Config.FastKey))))
+            end)
+        end
         if S.attrs then
             pcall(function()
                 log(("Health %.0f/%.0f  DamageTakenMultiplier %.2f  FallDamageMultiplier %.2f"):format(
