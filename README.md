@@ -1,2 +1,22 @@
 # SmallandCreativeMode
-UE4SS Mod For Smalland that enables noclip and building/crafting without needing resources
+
+Creative mode for **Smalland: Survive the Wilds**, as a [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) Lua mod (tested setup: UE4SS v4.0.0, game on UE 4.27).
+
+## Features
+- **F5:** noclip flight + invincibility (Space up, Left Ctrl down, hold Left Shift for speed). Keeps health, stamina, mana, food and water full.
+- **F8:** creative building (on by default). Every recipe and building part is unlocked, the builder's hammer and crafting need no materials, and crafting is near-instant.
+- **Ctrl+F8:** writes a status report to `UE4SS.log`.
+
+## Install
+Copy the `SmallandCreative` folder into `SMALLAND\Binaries\Win64\ue4ss\Mods\`. It ships with `enabled.txt`, so it loads by itself.
+
+## How it works
+Built from the game's own data (FModel exports + reflected names in the executable):
+- Invincibility holds `DamageTakenMultiplier` / `FallDamageMultiplier` on `SLAttributeSet` at 0 (what the game's `GE_Immortality` does) and tops up Health/Energy/Mana and Food/Water.
+- Unlocks use the built-in `SLNarrativeComponent:SetCheat_AllProgressionRequirementsMet`; free materials use `SLCharacterInventory:SetCheat_AlwaysContainsItemCount`.
+- As a fallback, loaded `SLCraftingRecipe` and `SLBuildingPartData` assets get their item quantities set to 0 and their progression requirements cleared, in memory only.
+
+## Saves
+The cheat switches and asset edits are never written to your save. But items you craft or pick up and building parts you place while creative is on are recorded in your progression list as usual, which can unlock things permanently. Use a separate character or world for creative building if you want to keep survival progress clean.
+
+Single player or as host only.
