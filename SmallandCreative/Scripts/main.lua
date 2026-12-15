@@ -3,7 +3,7 @@
 
   Keys
     F5        Creative movement: noclip flight + invincible (toggle)
-                Space = up, Left Ctrl = down, hold Left Shift = fast
+                Space = up, Left Ctrl = down, hold Left Shift = 8x speed (all directions)
     F8        Creative building: all recipes unlocked + build/craft without
               materials (toggle, ON by default)
     Ctrl+F8   Status report to UE4SS.log
@@ -44,7 +44,7 @@ local Config = {
     FlyDownKey = "LeftControl",
     FastKey    = "LeftShift",
     FlySpeed       = 1500.0,
-    FastMultiplier = 4.0,
+    FastMultiplier = 8.0,   -- applies to forward/sideways AND up/down speed
 
     CreativeBuildOnAtStart = true,
     UseGameCheats  = true,   -- step 1 above
@@ -167,6 +167,7 @@ local function setCreative(on)
             pcall(function()
                 S.savedFly = cm.MaxFlySpeed
                 S.savedBrake = cm.BrakingDecelerationFlying
+                S.savedAccel = cm.MaxAcceleration
             end)
         end
         pcall(function()
@@ -181,12 +182,13 @@ local function setCreative(on)
         if cm then pcall(function()
             if S.savedFly then cm.MaxFlySpeed = S.savedFly end
             if S.savedBrake then cm.BrakingDecelerationFlying = S.savedBrake end
+            if S.savedAccel then cm.MaxAcceleration = S.savedAccel end
             cm:SetMovementMode(MOVE_FALLING, 0)
         end) end
         if S.savedPreventBack ~= nil then
             pcall(function() pawn.bPreventBackwardsAccelerationWhenFlying = S.savedPreventBack end)
         end
-        S.savedFly, S.savedBrake, S.savedPreventBack = nil, nil, nil
+        S.savedFly, S.savedBrake, S.savedPreventBack, S.savedAccel = nil, nil, nil, nil
         restoreMultipliers()
     end
     log("Creative movement (noclip + invincible): " .. (on and "ON" or "OFF"))
@@ -194,19 +196,31 @@ end
 
 local function flyTick()
     local cm, pawn = S.cm, S.pawn
+    local speed = Config.FlySpeed
+    if keyDown(Config.FastKey) then speed = speed * Config.FastMultiplier end
     if cm then
         pcall(function()
             if cm.MovementMode ~= MOVE_FLYING then cm:SetMovementMode(MOVE_FLYING, 0) end
-            local speed = Config.FlySpeed
-            if keyDown(Config.FastKey) then speed = speed * Config.FastMultiplier end
             cm.MaxFlySpeed = speed
+            -- enough acceleration to reach the boosted speed quickly
+            if cm.MaxAcceleration < speed * 4 then cm.MaxAcceleration = speed * 4 end
         end)
     end
     pcall(function() if pawn:GetActorEnableCollision() then pawn:SetActorEnableCollision(false) end end)
-    if keyDown(Config.FlyUpKey) then
-        pcall(function() pawn:AddMovementInput({ X = 0.0, Y = 0.0, Z = 1.0 }, 1.0, true) end)
-    elseif keyDown(Config.FlyDownKey) then
-        pcall(function() pawn:AddMovementInput({ X = 0.0, Y = 0.0, Z = -1.0 }, 1.0, true) end)
+
+    -- Up/down: drive vertical velocity directly so it always moves at the
+    -- current speed (normal or boosted), even while also moving sideways.
+    local vz = nil
+    if keyDown(Config.FlyUpKey) then vz = speed
+    elseif keyDown(Config.FlyDownKey) then vz = -speed end
+    if vz then
+        pcall(function() pawn:AddMovementInput({ X = 0.0, Y = 0.0, Z = vz > 0 and 1.0 or -1.0 }, 1.0, true) end)
+        if cm then
+            pcall(function()
+                local v = cm.Velocity
+                cm.Velocity = { X = v.X, Y = v.Y, Z = vz }
+            end)
+        end
     end
 end
 

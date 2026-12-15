@@ -3,7 +3,7 @@
 Creative mode for **Smalland: Survive the Wilds**, as a [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) Lua mod (tested setup: UE4SS v4.0.0, game on UE 4.27).
 
 ## Features
-- **F5:** noclip flight + invincibility (Space up, Left Ctrl down, hold Left Shift for speed). Keeps health, stamina, mana, food and water full.
+- **F5:** noclip flight + invincibility (Space up, Left Ctrl down, hold Left Shift for 8x speed in every direction, including up and down). Keeps health, stamina, mana, food and water full.
 - **F8:** creative building (on by default). Every recipe and building part is unlocked, the builder's hammer and crafting need no materials, and crafting is near-instant.
 - **Ctrl+F8:** writes a status report to `UE4SS.log`.
 

@@ -2,7 +2,7 @@ SMALLAND CREATIVE MODE v2 (UE4SS Lua mod)
 
 KEYS
   F5        Noclip flight + invincibility (toggle)
-              Space = up, Left Ctrl = down, hold Left Shift = fast
+              Space = up, Left Ctrl = down, hold Left Shift = 8x speed (up/down too)
               Also keeps health, stamina, mana, food and water full
   F8        Creative building on/off (ON by default):
               every recipe and building part unlocked, no materials needed
