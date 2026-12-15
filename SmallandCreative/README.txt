@@ -7,6 +7,8 @@ KEYS
   F8        Creative building on/off (ON by default):
               every recipe and building part unlocked, no materials needed
               for the builder's hammer or crafting, near-instant crafting
+  Ctrl+F5   Stamina fix: clears stamina effects left stuck by sprinting or
+            gliding (also runs automatically during and after noclip)
   Ctrl+F8   Writes a status report to ue4ss\UE4SS.log
 
 INSTALL

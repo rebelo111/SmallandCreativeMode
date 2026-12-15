@@ -6,6 +6,7 @@
                 Space = up, Left Ctrl = down, hold Left Shift = 8x speed (all directions)
     F8        Creative building: all recipes unlocked + build/craft without
               materials (toggle, ON by default)
+    Ctrl+F5   Stamina fix: clears stuck sprint/glide stamina effects
     Ctrl+F8   Status report to UE4SS.log
 
   How it works (names read from the game's files: FModel exports + the exe):
@@ -108,6 +109,82 @@ local function keyDown(keyName)
 end
 
 ---------------------------------------------------------------------------
+-- Stamina: clear stuck stamina-cost effects
+--
+-- Stamina regen (GE_CharStats_StaminaRegeneration) stops while the player has
+-- the tag Character.Status.StaminaRegenBlocked, and a persistent stamina cost
+-- (GE_StaminaCost_EffectLevel_Persistent and its children) overrides
+-- StaminaDeltaPerSecond. Holding Shift (sprint) or Space (glide) while flying
+-- in noclip can start these, and without landing they may never end.
+---------------------------------------------------------------------------
+
+local StaminaEffectPaths = {
+    "/Game/AbilitySystem/Abilities/Movement/GE_Sprinting.GE_Sprinting_C",
+    "/Game/AbilitySystem/Effects/StaminaCost/GE_SC_Sprint.GE_SC_Sprint_C",
+    "/Game/AbilitySystem/Effects/StaminaCost/GE_SC_Glide.GE_SC_Glide_C",
+    "/Game/AbilitySystem/Effects/StaminaCost/GE_SC_GlideDescentBonus.GE_SC_GlideDescentBonus_C",
+    "/Game/Items/Gear/Wings/DrustanaWings1/GE_SC_Glide_WingsDrustana.GE_SC_Glide_WingsDrustana_C",
+    "/Game/Items/Gear/Wings/Eadricarus/GE_SC_Glide_WingsEadricus.GE_SC_Glide_WingsEadricus_C",
+    "/Game/Items/Gear/Wings/Icarus/GE_SC_Glide_WingsIcarus.GE_SC_Glide_WingsIcarus_C",
+    "/Game/Items/Gear/Wings/Sapphire/GE_SC_Glide_WingsSapphire.GE_SC_Glide_WingsSapphire_C",
+    "/Game/Items/Gear/Wings/Simple/GE_SC_Glide_WingsSimple.GE_SC_Glide_WingsSimple_C",
+    "/Game/Items/Gear/Wings/SkadiWings1/GE_SC_Glide_WingsSkadi.GE_SC_Glide_WingsSkadi_C",
+    "/Game/AbilitySystem/Effects/StaminaCost/GE_SC_GrappleIntermittentHalfSec.GE_SC_GrappleIntermittentHalfSec_C",
+    "/Game/AbilitySystem/Effects/StaminaCost/GE_SC_Sliding.GE_SC_Sliding_C",
+    "/Game/AbilitySystem/Effects/StaminaCost/GE_StaminaCost_EffectLevel_Persistent.GE_StaminaCost_EffectLevel_Persistent_C",
+    "/Game/AbilitySystem/Effects/StaminaCost/GE_SC_BlockRegen_EffectLevelTenths.GE_SC_BlockRegen_EffectLevelTenths_C",
+    "/Game/AbilitySystem/Effects/StaminaCost/GE_SC_BlockRegen_Short.GE_SC_BlockRegen_Short_C",
+    "/Game/AbilitySystem/Effects/Water/GE_Drown_StaminaDrain.GE_Drown_StaminaDrain_C",
+}
+
+local function getASC()
+    if not S.pawn then return nil end
+    local asc
+    pcall(function()
+        local lib = StaticFindObject("/Script/GameplayAbilities.Default__AbilitySystemBlueprintLibrary")
+        asc = lib:GetAbilitySystemComponent(S.pawn)
+    end)
+    if valid(asc) then return asc end
+    return nil
+end
+
+local function activeEffectNames(asc)
+    local names = {}
+    pcall(function()
+        asc.ActiveGameplayEffects.GameplayEffects_Internal:ForEach(function(_, e)
+            pcall(function()
+                local def = e:get().Spec.Def
+                table.insert(names, def:GetClass():GetFName():ToString())
+            end)
+        end)
+    end)
+    return names
+end
+
+-- returns number of effects removed (nil if the ability system wasn't found)
+local function clearStuckStamina()
+    local asc = getASC()
+    if not asc then return nil end
+    local removed = 0
+    for _, path in ipairs(StaminaEffectPaths) do
+        local cls
+        pcall(function() cls = StaticFindObject(path) end)
+        if valid(cls) then
+            pcall(function()
+                local before = #activeEffectNames(asc)
+                -- no instigator filter; if passing nil isn't accepted, filter by
+                -- our own ability system (sprint/glide are self-applied)
+                local ok = pcall(function() asc:RemoveActiveGameplayEffectBySourceEffect(cls, nil, -1) end)
+                if not ok then asc:RemoveActiveGameplayEffectBySourceEffect(cls, asc, -1) end
+                local after = #activeEffectNames(asc)
+                if after < before then removed = removed + (before - after) end
+            end)
+        end
+    end
+    return removed
+end
+
+---------------------------------------------------------------------------
 -- Attributes (FGameplayAttributeData: BaseValue / CurrentValue)
 ---------------------------------------------------------------------------
 
@@ -148,6 +225,8 @@ local function godTick()
     fillToMax(S.surv, "Food", "MaxFood")
     fillToMax(S.surv, "Water", "MaxWater")
     pcall(function() if S.pawn.bCanBeDamaged then S.pawn.bCanBeDamaged = false end end)
+    S.godTicks = (S.godTicks or 0) + 1
+    if S.godTicks % 10 == 0 then clearStuckStamina() end  -- about once a second
 end
 
 ---------------------------------------------------------------------------
@@ -190,6 +269,8 @@ local function setCreative(on)
         end
         S.savedFly, S.savedBrake, S.savedPreventBack, S.savedAccel = nil, nil, nil, nil
         restoreMultipliers()
+        local n = clearStuckStamina()
+        if n and n > 0 then log("Cleared " .. n .. " leftover stamina-cost effect(s)") end
     end
     log("Creative movement (noclip + invincible): " .. (on and "ON" or "OFF"))
 end
@@ -364,6 +445,15 @@ RegisterKeyBind(Config.CreativeKey, function()
     ExecuteInGameThread(function() setCreative(not S.creative) end)
 end)
 
+RegisterKeyBind(Config.CreativeKey, { ModifierKey.CONTROL }, function()
+    ExecuteInGameThread(function()
+        if not refreshPlayer() then log("Load into a world first.") return end
+        local n = clearStuckStamina()
+        if n == nil then log("Stamina fix: couldn't find the player's ability system")
+        else log("Stamina fix: removed " .. n .. " stamina-cost / regen-block effect(s)") end
+    end)
+end)
+
 RegisterKeyBind(Config.BuildKey, function()
     ExecuteInGameThread(function()
         S.build = not S.build
@@ -385,6 +475,19 @@ RegisterKeyBind(Config.BuildKey, { ModifierKey.CONTROL }, function()
                 log(("Fly speed setting %.0f, current speed %.0f, Shift held: %s"):format(
                     S.cm.MaxFlySpeed, math.sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z), tostring(keyDown(Config.FastKey))))
             end)
+        end
+        if S.attrs then
+            pcall(function()
+                log(("Stamina %.1f/%.1f, StaminaDeltaPerSecond %.2f (base %.2f)"):format(
+                    S.attrs.Energy.CurrentValue, S.attrs.MaxEnergy.CurrentValue,
+                    S.attrs.StaminaDeltaPerSecond.CurrentValue, S.attrs.StaminaDeltaPerSecond.BaseValue))
+            end)
+        end
+        local asc = getASC()
+        if asc then
+            log("Active effects: " .. table.concat(activeEffectNames(asc), ", "))
+        else
+            log("Active effects: ability system not found")
         end
         if S.attrs then
             pcall(function()

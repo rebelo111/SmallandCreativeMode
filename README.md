@@ -5,7 +5,8 @@ Creative mode for **Smalland: Survive the Wilds**, as a [UE4SS](https://github.c
 ## Features
 - **F5:** noclip flight + invincibility (Space up, Left Ctrl down, hold Left Shift for 8x speed in every direction, including up and down). Keeps health, stamina, mana, food and water full.
 - **F8:** creative building (on by default). Every recipe and building part is unlocked, the builder's hammer and crafting need no materials, and crafting is near-instant.
-- **Ctrl+F8:** writes a status report to `UE4SS.log`.
+- **Ctrl+F5:** stamina fix. Clears sprint/glide stamina effects that can get stuck while flying (this also runs automatically during and after noclip).
+- **Ctrl+F8:** writes a status report to `UE4SS.log`, including stamina, stamina regen rate and active effects.
 
 ## Install
 Copy the `SmallandCreative` folder into `SMALLAND\Binaries\Win64\ue4ss\Mods\`. It ships with `enabled.txt`, so it loads by itself.
