@@ -1,4 +1,4 @@
-SMALLAND CREATIVE MODE v2 (UE4SS Lua mod)
+SMALLAND CREATIVE MODE v1.0 (UE4SS Lua mod)
 
 KEYS
   F5        Noclip flight + invincibility (toggle)
@@ -9,7 +9,6 @@ KEYS
               for the builder's hammer or crafting, near-instant crafting
   Ctrl+F5   Stamina fix: clears stamina effects left stuck by sprinting or
             gliding (also runs automatically during and after noclip)
-  Ctrl+F8   Writes a status report to ue4ss\UE4SS.log
 
 INSTALL
   Put this SmallandCreative folder in
@@ -21,5 +20,5 @@ NOTES
     Turning F8 off restores normal material costs straight away.
   - The F5/F8 keys don't clash with your other mods
     (NameDumper uses F6/F7, FloatSwim uses F9).
-  - If something doesn't work, press Ctrl+F8 and check UE4SS.log for
-    lines starting with [SmallandCreative].
+  - Troubleshooting: set Debug = true at the top of Scripts\main.lua for
+    extra log lines and a Ctrl+F8 status report in ue4ss\UE4SS.log.

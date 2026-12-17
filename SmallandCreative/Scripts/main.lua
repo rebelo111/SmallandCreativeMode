@@ -1,5 +1,5 @@
 --[[
-  SmallandCreative v2  (UE4SS Lua mod for Smalland: Survive the Wilds)
+  SmallandCreative v1.0  (UE4SS Lua mod for Smalland: Survive the Wilds)
 
   Keys
     F5        Creative movement: noclip flight + invincible (toggle)
@@ -7,7 +7,7 @@
     F8        Creative building: all recipes unlocked + build/craft without
               materials (toggle, ON by default)
     Ctrl+F5   Stamina fix: clears stuck sprint/glide stamina effects
-    Ctrl+F8   Status report to UE4SS.log
+    Ctrl+F8   Status report to UE4SS.log (only when Debug = true in Config)
 
   How it works (names read from the game's files: FModel exports + the exe):
 
@@ -53,10 +53,14 @@ local Config = {
     FastCrafting   = true,   -- recipe CraftingTime -> 0.1 s and FuelConsumption -> 0 while creative building is on
 
     TickMs = 20,
+
+    -- Debug: extra log lines and the Ctrl+F8 status report. Off for normal play.
+    Debug = false,
 }
 
 local TAG = "[SmallandCreative] "
 local function log(msg) print(TAG .. tostring(msg) .. "\n") end
+local function dlog(msg) if Config.Debug then log(msg) end end
 local function valid(o) return o ~= nil and o.IsValid ~= nil and o:IsValid() end
 
 local S = {
@@ -92,7 +96,7 @@ local function refreshPlayer()
         if not valid(S.surv) then S.surv = nil end
         S.savedFly, S.savedBrake, S.savedPreventBack = nil, nil, nil
         S.savedMult = {}
-        log(("Player found. movement: %s, AttributeSet: %s, SurvivalAttributeSet: %s")
+        dlog(("Player found. movement: %s, AttributeSet: %s, SurvivalAttributeSet: %s")
             :format(S.cm and "yes" or "NO", S.attrs and "yes" or "NO", S.surv and "yes" or "NO"))
     end
     S.pc = pc
@@ -270,7 +274,7 @@ local function setCreative(on)
         S.savedFly, S.savedBrake, S.savedPreventBack, S.savedAccel = nil, nil, nil, nil
         restoreMultipliers()
         local n = clearStuckStamina()
-        if n and n > 0 then log("Cleared " .. n .. " leftover stamina-cost effect(s)") end
+        if n and n > 0 then dlog("Cleared " .. n .. " leftover stamina-cost effect(s)") end
     end
     log("Creative movement (noclip + invincible): " .. (on and "ON" or "OFF"))
 end
@@ -339,7 +343,7 @@ local function applyCheats(on)
     local iT, iC = callOnAll("SLCharacterInventory",
         "SetCheat_AlwaysContainsItemCount", "GetCheat_AlwaysContainsItemCount", on)
     S.cheatStatus = ("all-unlocked cheat %d/%d confirmed, free-items cheat %d/%d confirmed"):format(nC, nT, iC, iT)
-    log("Game cheats " .. (on and "ON" or "OFF") .. ": " .. S.cheatStatus)
+    dlog("Game cheats " .. (on and "ON" or "OFF") .. ": " .. S.cheatStatus)
 end
 
 ---------------------------------------------------------------------------
@@ -404,7 +408,7 @@ local function applyData(on)
     for _, o in ipairs(recipes or {}) do if editAsset(o, true, on) then r = r + 1 end end
     for _, o in ipairs(parts or {}) do if editAsset(o, false, on) then b = b + 1 end end
     S.dataStatus = ("%d crafting recipes, %d building parts %s"):format(r, b, on and "made free + unlocked" or "costs restored")
-    log("Data assets: " .. S.dataStatus)
+    dlog("Data assets: " .. S.dataStatus)
 end
 
 local function applyBuild()
@@ -437,7 +441,7 @@ LoopInGameThreadWithDelay(Config.TickMs, function()
         tickCount = tickCount + 1
         if tickCount % 5 == 0 then godTick() end
     end)
-    if not ok then log("tick error: " .. tostring(err)) end
+    if not ok and not S.tickErrLogged then S.tickErrLogged = true; log("tick error: " .. tostring(err)) end
     return false
 end)
 
@@ -462,6 +466,7 @@ RegisterKeyBind(Config.BuildKey, function()
     end)
 end)
 
+if Config.Debug then
 RegisterKeyBind(Config.BuildKey, { ModifierKey.CONTROL }, function()
     ExecuteInGameThread(function()
         refreshPlayer()
@@ -498,6 +503,7 @@ RegisterKeyBind(Config.BuildKey, { ModifierKey.CONTROL }, function()
         end
     end)
 end)
+end
 
 -- Re-apply after every spawn / world load (components and inventories are recreated)
 pcall(function()
@@ -512,4 +518,4 @@ pcall(function()
     end)
 end)
 
-log("Loaded v2. F5 = noclip + invincible, F8 = creative building on/off (on by default), Ctrl+F8 = status.")
+log("Loaded v1.0. F5 = noclip + invincible, F8 = creative building on/off, Ctrl+F5 = stamina fix." .. (Config.Debug and " Debug on: Ctrl+F8 = status." or ""))
